@@ -12,8 +12,22 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
+use App\Services\ShipmentSyncService;
+use App\Services\Couriers\CourierAdapters;
 class ShipmentController extends Controller
 {
+    public function sync(ShipmentSyncService $svc)
+    {
+        $list = Shipment::with('courier')
+            ->whereIn('status', ['booked', 'picked_up', 'in_transit', 'out_for_delivery', 'on_hold'])
+            ->whereHas('courier', fn ($q) => $q->where('supports_api', 1))->get();
+
+        $r = $svc->syncMany($list);
+
+        return redirect()->route('shipments')
+            ->with('status', "Checked {$r['checked']} shipment(s), updated {$r['updated']}, errors {$r['errors']}.");
+    }
+
     private const STATUSES = ['booked','picked_up','in_transit','out_for_delivery','delivered','failed_attempt','on_hold','returning','returned','cancelled'];
     private const REASONS  = ['none','customer_unavailable','phone_unreachable','address_issue','customer_refused','customer_postponed','area_not_serviceable','courier_issue','other'];
 
@@ -61,7 +75,7 @@ if ($request->ajax()) {
 
         $order = Order::findOrFail($data['order_id']);
         $courier = Courier::findOrFail($data['courier_id']);
-
+        $booking = CourierAdapters::for($courier)->book($order, $courier);
         $account = DB::table('courier_accounts')
             ->where('store_id', $order->store_id)->where('courier_id', $courier->id)->value('id');
 
@@ -70,7 +84,8 @@ if ($request->ajax()) {
             'order_id'           => $order->id,
             'courier_id'         => $courier->id,
             'courier_account_id' => $account,
-            'tracking_number'    => strtoupper(substr($courier->code, 0, 3)) . random_int(1000000, 9999999),
+              'tracking_number'    => $booking['tracking_number'],
+            'booking_reference'  => $booking['reference'] ?? null,
             'status'             => 'booked',
             'failure_reason'     => 'none',
             'cod_amount'         => $order->cod_amount,
@@ -78,7 +93,17 @@ if ($request->ajax()) {
             'dispatched_at'      => now(),
             'last_event_at'      => now(),
         ]);
+        $token = $shipment->issueTrackingToken();
+        $trackUrl = url('/track/' . $token);
 
+        \Illuminate\Support\Facades\DB::table('notifications')->insert([
+            'store_id' => $order->store_id, 'recipient_type' => 'customer',
+            'customer_id' => $order->customer_id, 'order_id' => $order->id,
+            'channel' => 'whatsapp', 'template_code' => 'tracking_link',
+            'body' => 'Hi ' . $order->customer_name . ', your order ' . $order->order_number
+                . ' was dispatched with ' . $courier->name . '. Track it here: ' . $trackUrl,
+            'status' => 'sent', 'sent_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
         ShipmentEvent::create([
             'shipment_id' => $shipment->id,
             'status'      => 'booked',
@@ -216,7 +241,19 @@ if ($request->ajax()) {
             'due_at'         => now()->addDay(),
         ]);
 
+                $msg = 'Shipment booked for ' . $order->order_number . '.';
+        if (app()->environment('local')) {
+            $msg .= ' Customer tracking link (local testing): ' . $trackUrl;
+        }
+
+        return redirect()->route('shipments.show', $shipment)->with('status', $msg);
+            
+    }
+        public function trackingLink(Shipment $shipment)
+    {
+        $token = $shipment->issueTrackingToken();
+
         return redirect()->route('shipments.show', $shipment)
-            ->with('status', 'Recovery case ' . $case->case_number . ' opened.');
+            ->with('status', 'New tracking link (the old one no longer works): ' . url('/track/' . $token));
     }
 }

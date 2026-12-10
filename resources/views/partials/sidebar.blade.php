@@ -19,6 +19,7 @@
   $menu = [
     
     'WORKSPACE' => [
+          ['route'=>'import',             'label'=>'Import orders',     'icon'=>'i-download'],
       ['route'=>'dashboard',          'label'=>'Dashboard',         'icon'=>'i-dash'],
       ['route'=>'orders',             'label'=>'Orders',            'icon'=>'i-pkg', 'count'=>$badge['orders']],
       ['route'=>'risk-intelligence',  'label'=>'Risk intelligence', 'icon'=>'i-shield-alert', 'count'=>$badge['risk']],

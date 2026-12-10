@@ -12,7 +12,11 @@ class OrderImporter
 {
     public function import(Store $store, string $source, array $payload): Order
     {
-        $d = $source === 'woocommerce' ? $this->fromWoo($payload) : $this->fromShopify($payload);
+               $d = match ($source) {
+            'woocommerce' => $this->fromWoo($payload),
+                      'api', 'manual' => $payload,   // controller ne pehle hi normalize kar diya
+            default       => $this->fromShopify($payload),
+        };
 
         $order = DB::transaction(function () use ($store, $d, $source) {
             $customer = $this->customer($store, $d);

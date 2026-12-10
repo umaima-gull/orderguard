@@ -21,6 +21,9 @@
   </div>
   <div class="welcome-actions">
     @if($trackingUrl)<a class="btn" href="{{ $trackingUrl }}" target="_blank" rel="noopener">Courier tracking ↗</a>@endif
+        <form method="POST" action="{{ route('shipments.tracklink', $shipment) }}">@csrf
+      <button class="btn" type="submit">Get customer tracking link</button>
+    </form>
     <a class="btn" href="{{ route('shipments') }}">← Back</a>
   </div>
 </section>

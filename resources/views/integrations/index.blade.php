@@ -125,6 +125,78 @@
           <input type="hidden" name="source" value="woocommerce"><button class="btn" type="submit">Test WooCommerce order</button></form>
       </div>
     </article>
+        <article class="card" style="margin-top:14px">
+      <div class="card-head"><div><h3>API keys</h3><p>For websites that send orders to OrderGuard</p></div></div>
+
+      @if(session('new_api_key'))
+        <div class="flash">
+          <b>Copy your key now. It is shown only once:</b>
+          <input class="select" style="width:100%;margin-top:6px" readonly value="{{ session('new_api_key') }}" onclick="this.select()">
+        </div>
+      @endif
+
+      <form method="POST" action="{{ route('integrations.keys.create') }}" class="inline-form" style="flex-wrap:wrap;margin-bottom:10px">
+        @csrf
+        <input class="select" type="text" name="name" placeholder="Key name, e.g. My website" maxlength="100" required>
+        <button class="select ok" type="submit">Create key</button>
+      </form>
+
+      @forelse($keys as $k)
+        <div class="factor">
+          <div><b>{{ $k->name }}</b><small>{{ $k->key_prefix }}… · last used {{ $k->last_used_at ? \Illuminate\Support\Carbon::parse($k->last_used_at)->diffForHumans() : 'never' }}</small></div>
+          <form method="POST" action="{{ route('integrations.keys.revoke', $k->id) }}" onsubmit="return confirm('Revoke this key?')">@csrf<button class="select no" type="submit">Revoke</button></form>
+        </div>
+      @empty
+        <div class="insight">No API keys yet.</div>
+      @endforelse
+
+      <div class="insight" style="margin-top:10px">
+        Send orders with <b>POST {{ url('/api/v1/orders') }}</b> and header <b>Authorization: Bearer YOUR_KEY</b>. Check an order with <b>GET /api/v1/orders/{your order id}</b>.
+      </div>
+    </article>
+        <article class="card" style="margin-top:14px">
+      <div class="card-head"><div><h3>Connect any website</h3><p>Copy one snippet, replace YOUR_KEY, and you are done</p></div></div>
+
+      @php $endpoint = url('/api/v1/orders'); @endphp
+
+      <details class="cred" open>
+        <summary>PHP</summary>
+<pre class="code">$response = Http::withToken('YOUR_KEY')->post('{{ $endpoint }}', [
+    'order_id' => $order->id,
+    'total'    => $order->total,
+    'payment_method' => 'cod',
+    'customer' => ['name' => $order->name, 'phone' => $order->phone],
+    'shipping' => ['address1' => $order->address, 'city' => $order->city, 'country' => 'PK'],
+    'items'    => [['name' => 'Product', 'quantity' => 1, 'price' => $order->total]],
+]);
+$risk = $response->json('risk.level');   // low | medium | high</pre>
+      </details>
+
+      <details class="cred">
+        <summary>JavaScript (Node)</summary>
+<pre class="code">const res = await fetch('{{ $endpoint }}', {
+  method: 'POST',
+  headers: { 'Authorization': 'Bearer YOUR_KEY', 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    order_id: 'WEB-1001', total: 6500, payment_method: 'cod',
+    customer: { name: 'Test Buyer', phone: '0300 5551234' },
+    shipping: { address1: 'House 5', city: 'Lahore', country: 'PK' },
+    items: [{ name: 'Smartwatch', quantity: 1, price: 6500 }]
+  })
+});
+const data = await res.json();   // data.risk.level</pre>
+      </details>
+
+      <details class="cred">
+        <summary>cURL</summary>
+<pre class="code">curl -X POST {{ $endpoint }} \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"order_id":"WEB-1001","total":6500,"customer":{"name":"Test Buyer"},"items":[{"name":"Item","quantity":1,"price":6500}]}'</pre>
+      </details>
+
+      <div class="insight" style="margin-top:10px">Only your API key is needed. Never put the key in public browser code. Call OrderGuard from your server.</div>
+    </article>
   </div>
 </section>
 

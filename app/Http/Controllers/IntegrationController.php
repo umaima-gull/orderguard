@@ -37,6 +37,7 @@ class IntegrationController extends Controller
             'store' => $store, 'events' => $events, 'counts' => $counts, 'urls' => $urls,
             'hasToken'  => (bool) $store->access_token,
             'hasSecret' => (bool) $store->api_secret,
+             'keys' => DB::table('api_keys')->where('store_id', $store->id)->whereNull('revoked_at')->orderByDesc('id')->get(),
         ]);
     }
 
@@ -142,4 +143,35 @@ class IntegrationController extends Controller
 
         return redirect()->route('integrations')->with('status', 'Event retried: ' . $event->status . '.');
     }
+
+    public function createKey(Request $request)
+    {
+        $store = \App\Support\CurrentStore::get();
+        $data = $request->validate(['name' => 'required|string|max:100']);
+
+        if (DB::table('api_keys')->where('store_id', $store->id)->whereNull('revoked_at')->count() >= 5) {
+            return back()->withErrors(['name' => 'You can have at most 5 active API keys. Revoke one first.']);
+        }
+
+        $plain = 'og_live_' . Str::random(40);
+        DB::table('api_keys')->insert([
+            'store_id' => $store->id, 'name' => $data['name'],
+            'key_prefix' => substr($plain, 0, 12), 'key_hash' => hash('sha256', $plain),
+            'created_at' => now(),
+        ]);
+
+        return redirect()->route('integrations')
+            ->with('new_api_key', $plain)
+            ->with('status', 'API key created. Copy it now, it will not be shown again.');
+    }
+
+    public function revokeKey(int $id)
+    {
+        $store = \App\Support\CurrentStore::get();
+        DB::table('api_keys')->where('id', $id)->where('store_id', $store->id)->update(['revoked_at' => now()]);
+
+        return redirect()->route('integrations')->with('status', 'API key revoked.');
+    }
+
+
 }

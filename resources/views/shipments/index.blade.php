@@ -11,6 +11,11 @@
     <h1>Shipments</h1>
     <p>Track every parcel and catch failed deliveries early.</p>
   </div>
+    <div class="welcome-actions">
+    <form method="POST" action="{{ route('shipments.sync') }}">@csrf
+      <button class="btn primary" type="submit"><svg class="ic sm" aria-hidden="true"><use href="#i-refresh"/></svg>Sync now</button>
+    </form>
+  </div>
 </section>
 
 @if(session('status'))

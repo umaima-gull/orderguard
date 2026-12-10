@@ -1,0 +1,7 @@
+{
+  "order_id": "WEB-1003",
+  "total": 9000,
+  "payment_method": "cod",
+  "customer": { "name": "Risky Buyer", "phone": "123" },
+  "items": [ { "name": "Headphones", "quantity": 1, "price": 9000 } ]
+}
