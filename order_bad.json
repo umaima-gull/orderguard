@@ -1,5 +1,0 @@
-{
-  "order_id": "WEB-1002",
-  "customer": { "name": "No Total" },
-  "items": [ { "name": "Item", "quantity": 1, "price": 100 } ]
-}

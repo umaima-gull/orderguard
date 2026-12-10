@@ -1,8 +1,0 @@
-{
-  "order_id": "WEB-1001",
-  "total": 6500,
-  "payment_method": "cod",
-  "customer": { "name": "Test Buyer", "phone": "0300 5551234" },
-  "shipping": { "address1": "House 5, Street 2", "city": "Lahore", "country": "PK" },
-  "items": [ { "name": "Smartwatch", "sku": "SW-001", "quantity": 1, "price": 6500 } ]
-}
